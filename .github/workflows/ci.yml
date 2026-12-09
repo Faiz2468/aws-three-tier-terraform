@@ -34,3 +34,11 @@ jobs:
             terraform -chdir=terraform/modules/$m test
             echo "::endgroup::"
           done
+
+      - name: Plan and policy check
+        env:
+          TF_VAR_db_password: ci-placeholder-not-a-real-secret
+        run: |
+          terraform -chdir=terraform/environments/dev plan -out=tfplan
+          terraform -chdir=terraform/environments/dev show -json tfplan > terraform/environments/dev/plan.json
+          docker run --rm -v "$PWD:/project" openpolicyagent/conftest test terraform/environments/dev/plan.json --policy policy
