@@ -17,3 +17,5 @@ tfplan
 
 # Keep the lock file tracked (Terraform's recommendation)
 !.terraform.lock.hcl
+# Module lock files (only the root config tracks one)
+terraform/modules/**/.terraform.lock.hcl
