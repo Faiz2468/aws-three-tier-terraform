@@ -10,35 +10,32 @@ permissions:
 
 jobs:
   terraform:
+    uses: Faiz2468/github-actions-reusable-workflows/.github/workflows/terraform-ci.yml@main
+    with:
+      working-directory: terraform/environments/dev
+      fmt-directory: terraform
+      terraform-version: "~> 1.10"
+      test-directories: |
+        terraform/modules/networking
+        terraform/modules/compute
+        terraform/modules/database
+        terraform/modules/alb
+
+  policy:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
-      - uses: hashicorp/setup-terraform@v3
+      - uses: hashicorp/setup-terraform@v4
         with:
           terraform_version: "~> 1.10"
-
-      - name: Format check
-        run: terraform fmt -check -recursive terraform
-
-      - name: Validate dev environment
-        run: |
-          terraform -chdir=terraform/environments/dev init -backend=false
-          terraform -chdir=terraform/environments/dev validate
-
-      - name: Test modules
-        run: |
-          for m in networking compute database alb; do
-            echo "::group::$m"
-            terraform -chdir=terraform/modules/$m init -backend=false
-            terraform -chdir=terraform/modules/$m test
-            echo "::endgroup::"
-          done
+          terraform_wrapper: false
 
       - name: Plan and policy check
         env:
           TF_VAR_db_password: ci-placeholder-not-a-real-secret
         run: |
+          terraform -chdir=terraform/environments/dev init -backend=false
           terraform -chdir=terraform/environments/dev plan -out=tfplan
           terraform -chdir=terraform/environments/dev show -json tfplan > terraform/environments/dev/plan.json
           docker run --rm -v "$PWD:/project" openpolicyagent/conftest test terraform/environments/dev/plan.json --policy policy
